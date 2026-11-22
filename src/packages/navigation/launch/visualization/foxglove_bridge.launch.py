@@ -48,6 +48,7 @@ TOPIC_WHITELIST = [
     '/camera0/color/camera_info',
     # Object detection
     '/yolov8_processed_image/compressed',
+    '/nanoowl_processed_image/compressed',
     # Navigation
     '/plan',
     '/plan_smoothed'
