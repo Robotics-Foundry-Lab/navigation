@@ -21,6 +21,7 @@ services:
       USE_VSLAM: ${USE_VSLAM:-true} # true / false: Isaac ROS visual SLAM
       USE_NVBLOX: ${USE_NVBLOX:-true} # true / false: NVBLOX 3D reconstruction and costmap
       USE_NAVIGATION: ${USE_NAVIGATION:-true} # true / false: slam_toolbox + EKF + Nav2
+      RECORD_BAG: ${RECORD_BAG:-true} # true / false: light rosbag per run in run_logs/<run>/bag
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: all
       DISPLAY: ${DISPLAY}

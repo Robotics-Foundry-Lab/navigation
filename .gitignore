@@ -225,3 +225,6 @@ __marimo__/
 
 # Isaac ROS sources cloned by setup_isaac.sh
 src/isaac_utils/
+
+# Per-run logs written by entrypoint.sh
+run_logs/

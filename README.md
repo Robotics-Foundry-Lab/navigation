@@ -129,6 +129,26 @@ The container does not start the lidar and the motor control. These have to run 
 
 The EKF publishes `odom` → `base_footprint`, slam_toolbox publishes `map` → `odom`.
 
+## Run logs
+
+Every container start writes a numbered directory `run_logs/NNNN_<date>_boot<id>/` (the newest 200 are kept):
+
+| File | Content |
+| --- | --- |
+| `launch.log` | Full launch output, each line prefixed with wall clock and `up=` (uptime) |
+| `stats.csv` | 1 Hz: RAM, swap, CPU/GPU load and clocks, temperatures, power rails (`vin4` = board input, probably the battery), over-current events; `gap_s` > 1 means the system stalled |
+| `procs.log` | Every 10 s the processes with the most memory |
+| `kernel.log` | `dmesg` (USB resets, OOM, throttling) |
+| `meta.txt`, `config/`, `launch/` | Features used and the installed parameters of this run |
+| `bag/` | rosbag (mcap, ~1 MB/s): costmaps, nvblox slice, scan, TF, odometries (VSLAM incl. pitch), camera IMU, cmd_vel, plans. Kept for the newest 30 runs; `RECORD_BAG=false` turns it off |
+
+Compare runs by uptime, not by date: the Jetson has no working RTC, so without network every boot starts at the same wall-clock time. `launch.log` ends with `ENTRYPOINT END` when the container was stopped; without it the run ended by power cut or freeze. Files are fsynced every 3 s.
+
+```bash
+python3 tools/summarize_runs.py        # last 5 runs: goals, aborts, stalls, memory, power, kernel events
+python3 tools/summarize_runs.py -n 20
+```
+
 ## Run manually in the devcontainer
 
 For development the launch file can also be started in the devcontainer:
