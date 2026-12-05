@@ -14,7 +14,17 @@
     # coverage of low points at 0.05 m and no further gain below that.
     voxel_size: 0.05
 
+    # Bound the 3D map (GPU memory, shared with the CPU on the Jetson). Outdoors on 2026-11-22 the
+    # base 4 m clearing sphere filled up and the GPU block hash doubled 8192 -> 16384 right when the
+    # system stalled; indoors walls kept it below 4096 blocks (the doubling threshold, load factor
+    # 0.5). A full 3.5 m sphere is ~2800 blocks of 0.4 m. Clearing removes the blocks from the web
+    # view too, unless "Keep voxel blocks: Forever" is selected there.
+    map_clearing_radius_m: 3.5
+
     static_mapper:
+      # Integrating beyond the clearing radius only allocates blocks that are deleted again within
+      # 1 s (base 5.0). Outdoor RealSense depth beyond ~3.5 m is noisy anyway.
+      projective_integrator_max_integration_distance_m: 3.5
       # Voxels within this distance (in voxels) of a surface count as obstacle. The base value
       # 2.0 (0.14 m) made walls appear ~15 cm closer than they are and trapped the robot.
       # Voxels behind a surface always count, so 0.5 does not open holes in walls.
