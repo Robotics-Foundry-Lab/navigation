@@ -3,6 +3,7 @@
 
 Writes into the run directory:
   stats.csv  1 Hz: memory, swap, CPU/GPU load and clocks, temperatures, power rails, over-current events
+             (vin4_mv/vin4_ma are INA3221 in4/curr4: in4 is channel 1's shunt voltage in uV, not a voltage rail)
   procs.log  every 10 s: the container processes with the most resident memory
 
 Every line carries the uptime besides the wall clock, because the Jetson has no working RTC: without

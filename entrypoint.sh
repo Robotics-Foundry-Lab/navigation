@@ -89,7 +89,8 @@ BAG_TOPICS=(
 )
 BAG_PID=""
 if [ "$RECORD_BAG" = "true" ] && [ -n "${RUN_DIR:-}" ]; then
-    ls -1d "$RUN_LOG_ROOT"/[0-9][0-9][0-9][0-9]_*/bag 2>/dev/null | sort | head -n -"$((RECORD_BAG_KEEP - 1))" | xargs -r rm -rf
+    # || true: without any bag yet ls exits 2, and set -e would stop the container
+    { ls -1d "$RUN_LOG_ROOT"/[0-9][0-9][0-9][0-9]_*/bag 2>/dev/null | sort | head -n -"$((RECORD_BAG_KEEP - 1))" | xargs -r rm -rf; } || true
     ros2 bag record -o "$RUN_DIR/bag" -s mcap --max-cache-size 2000000 --polling-interval 1000 \
         "${BAG_TOPICS[@]}" > "$RUN_DIR/bag.log" 2>&1 &
     BAG_PID=$!

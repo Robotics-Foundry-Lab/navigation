@@ -137,7 +137,7 @@ Every container start writes a numbered directory `run_logs/NNNN_<date>_boot<id>
 | File | Content |
 | --- | --- |
 | `launch.log` | Full launch output, each line prefixed with wall clock and `up=` (uptime) |
-| `stats.csv` | 1 Hz: RAM, swap, CPU/GPU load and clocks, temperatures, power rails (`vin4` = board input, probably the battery), over-current events; `gap_s` > 1 means the system stalled |
+| `stats.csv` | 1 Hz: RAM, swap, CPU/GPU load and clocks, temperatures, power rails (`vdd_in` = Jetson 5 V input; `vin4` is the INA3221 shunt voltage of that rail in µV, i.e. proportional to its current, not a battery voltage; the robot battery is not measured), over-current events; `gap_s` > 1 means the system stalled |
 | `procs.log` | Every 10 s the processes with the most memory |
 | `kernel.log` | `dmesg` (USB resets, OOM, throttling) |
 | `meta.txt`, `config/`, `launch/` | Features used and the installed parameters of this run |

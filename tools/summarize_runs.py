@@ -145,9 +145,9 @@ def report(d):
         print(f"  RAM available min {fmt(S['mem_avail_min'], ' MB')}, swap max {fmt(S['swap_max'], ' MB')}, "
               f"GPU max {fmt(S['gpu_pct_max'], '%')}, Tj max {fmt(S['temp_tj_max'], ' C', 1)}, "
               f"fastest CPU clock min {fmt(S['cpu_mhz_max_min'], ' MHz')}")
-        print(f"  power: VDD_IN min {fmt(S['vdd_in_min'], ' mV')}, input (ch4) {fmt(S['vin4_min'], '')}-"
-              f"{fmt(S['vin4_max'], ' mV')} max {fmt(S['vin4_ma_max'], ' mA')}, "
-              f"over-current events {sum(S['oc'].values()):.0f} {S['oc']}")
+        # vin4 is the INA3221 shunt voltage of VDD_IN (uV, tracks its current), not a battery voltage
+        print(f"  power: Jetson 5 V input (VDD_IN) min {fmt(S['vdd_in_min'], ' mV')}, "
+              f"over-current events {sum(S['oc'].values()):.0f} {S['oc']} (robot battery not measured)")
         if S['stalls']:
             print(f"  STALLS (>{STALL_S:.0f} s between 1 Hz samples): "
                   + ', '.join(f'{gap:.1f} s at {up:.0f}' for up, gap in S['stalls']))
