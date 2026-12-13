@@ -167,6 +167,7 @@ controller_server:
           "RotateToGoal",
           "Oscillation",
           "ObstacleFootprint",
+          "WallClearance",
           "GoalAlign",
           "PathAlign",
           "PathDist",
@@ -178,6 +179,20 @@ controller_server:
       # Scale: at 0.02 (max 5) obstacle cost was worthless against PathDist (32 per 5 cm off the
       # path), so the robot cut close to walls in narrow passages and ended up inside them.
       ObstacleFootprint.scale: 0.5
+      # Keeps clearance from walls where the passage allows it (dwb_clearance_critic package).
+      # ObstacleFootprint alone scores a flat "inscribed" cost within 9 cm of an obstacle, so the
+      # robot hugged walls (run 0010: ended 0.5 cm from one and every motion counted as collision).
+      # BaseObstacle (absolute centre cost) fixed that but made every trajectory into a narrow
+      # passage expensive, so the robot turned on the spot in front of passages (run 0011).
+      # WallClearance scores only the shortfall against min(desired_clearance, clearance of the
+      # global plan nearby) - tolerance, centre to nearest lethal cell, mean over the trajectory, in
+      # cells: in open space keep desired_clearance, in a narrow passage just stay as centred as
+      # the plan. Turning in place does not change it. At scale 24 a 5 cm shortfall weighs like
+      # 0.75 cells of PathDist. If it still hugs walls raise the scale; if it wobbles lower it.
+      WallClearance.class: "dwb_clearance_critic::WallClearanceCritic"
+      WallClearance.scale: 24.0
+      WallClearance.desired_clearance: 0.20  # centre to obstacle: ~10 cm beside the chassis
+      WallClearance.tolerance: 0.02
       PathAlign.scale: 32.0
       PathAlign.forward_point_distance: 0.1
       GoalAlign.scale: 24.0
@@ -210,7 +225,9 @@ local_costmap:
       footprint_padding: 0.0
       mark_threshold: 2
       always_send_full_costmap: True
-      plugins: ['nvblox_layer', 'obstacle_layer', 'camera_layer', 'inflation_layer']
+      # Order matters for tof_clearing_layer only: it clears what nvblox_layer and camera_layer
+      # marked, while the lidar obstacle_layer after it can never be cleared by the ToF.
+      plugins: ['nvblox_layer', 'camera_layer', 'tof_clearing_layer', 'obstacle_layer', 'inflation_layer']
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: True
@@ -262,6 +279,54 @@ local_costmap:
           obstacle_min_range: 0.0
           raytrace_max_range: 2.0
           raytrace_min_range: 0.0
+      # Removes ghosts in front of the robot, where the camera cannot look again (it sees the floor
+      # only from ~0.58 m) so nvblox voxels and camera_layer marks there are never cleared.
+      # Each cycle it writes FREE_SPACE into the cells the latest VL53L5CX frame verifies: every
+      # point of the cell between min_height and max_height (base_link) must lie in a zone that
+      # measured beyond it + range_margin. NaN zones, junk readings below min_valid_range and space
+      # outside the 45 deg field of view block clearing. Not persistent: a ghost that leaves the
+      # ToF view comes back. Debug: /local_costmap/tof_clearing_layer/cleared (cells it cleared).
+      tof_clearing_layer:
+        plugin: "tof_clearing_layer::ToFClearingLayer"
+        enabled: True
+        # Also free the robot's footprint: ghosts under the robot (nvblox, camera can't see
+        # there) made every DWB trajectory invalid in run 0008 (see footprint_clearing_layer)
+        clear_footprint: True
+        # Lidar clearing near the robot: frees cells within lidar_clear_radius that the lidar beams
+        # passed beyond (+ lidar_range_margin), outside the front sector +-lidar_front_exclusion_deg.
+        # Removes low camera/nvblox marks beside and behind the robot that no camera re-observes
+        # (run 0009: nvblox cells 0.13-0.19 m beside the robot, lidar free to 0.45 m, every turn in
+        # place rejected). Relaxes "low objects stay visible" there on purpose; in front, camera,
+        # nvblox and ToF still keep them. No lidar return (inf, antenna mask) does not clear.
+        clear_lidar: True
+        lidar_clear_radius: 0.35   # turning circle 0.17 m + room for inflation
+        lidar_front_exclusion_deg: 30.0
+        lidar_range_margin: 0.05
+        topic: /pointcloud
+        min_height: 0.03        # like camera_layer
+        # The ToF sees only 12.5 deg above horizontal: 0.12 clears from ~0.40 m ahead of
+        # base_link, 0.08 would clear from ~0.20 m but could clear real objects 8-15 cm high
+        # (the lidar at 0.153 m still sees those, and lidar marks are never cleared).
+        max_height: 0.12
+        range_margin: 0.05      # cells this close in front of a ToF hit stay as they are
+        max_range: 1.0          # from the sensor
+        min_valid_range: 0.03   # 0-3 mm readings = dirty lens / housing: unknown
+        # > 0: zones without a return count as free up to this range. 0 = unknown (safe for dark
+        # objects; outdoors the upper rows then see nothing and little is cleared)
+        no_return_free_range: 0.0
+        max_frame_age: 0.3      # s; older frames clear nothing
+        # ToF marking: returns 3.5-25 cm high within 0.40 m of base_link become LETHAL once the cell
+        # was hit in 2 frames, kept 2 s after the last hit (or until the ToF sees through the cell).
+        # Run 0012: the camera stops seeing a shoe ~0.25 m ahead and camera_layer's 2D raytracing
+        # then cleared it; the ToF saw it until the robot drove onto it. Floor within 0.40 m reads
+        # < 2.5 cm (99.9 %); farther out the floor reaches 5 cm, so the distance stays short.
+        # Debug: /local_costmap/tof_clearing_layer/marked
+        mark_tof: True
+        mark_min_height: 0.035
+        mark_max_height: 0.25
+        mark_max_dist: 0.40
+        mark_min_hits: 2
+        mark_persistence: 2.0
       static_layer:
         map_subscribe_transient_local: True
       always_send_full_costmap: True
@@ -287,7 +352,7 @@ global_costmap:
       resolution: 0.05
       track_unknown_space: true
       # nvblox_layer after denoise_layer so small low objects are not removed as speckles
-      plugins: ["static_layer", "obstacle_layer", "denoise_layer", "nvblox_layer", "inflation_layer"]
+      plugins: ["static_layer", "obstacle_layer", "denoise_layer", "nvblox_layer", "footprint_clearing_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
@@ -319,6 +384,26 @@ global_costmap:
         nav2_costmap_global_frame: map # must match with global_frame of global_costmap
         nvblox_map_slice_topic: "/nvblox_node/static_map_slice"
         convert_to_binary_costmap: True
+      # Frees the robot's own footprint (it is there, so nothing else can be): run 0008 on
+      # 2026-12-12 ended with nvblox obstacle cells under the robot, where no sensor looks, and
+      # spin/backup (they check this costmap) aborted with "Collision Ahead" at the start pose.
+      # Clears the static map and nvblox under the robot; obstacle_layer clears its own footprint.
+      # Also lidar clearing near the robot (see local tof_clearing_layer): spin/backup check here.
+      footprint_clearing_layer:
+        plugin: "tof_clearing_layer::ToFClearingLayer"
+        enabled: True
+        clear_tof: False
+        clear_footprint: True
+        # Lidar clearing near the robot: frees cells within lidar_clear_radius that the lidar beams
+        # passed beyond (+ lidar_range_margin), outside the front sector +-lidar_front_exclusion_deg.
+        # Removes low camera/nvblox marks beside and behind the robot that no camera re-observes
+        # (run 0009: nvblox cells 0.13-0.19 m beside the robot, lidar free to 0.45 m, every turn in
+        # place rejected). Relaxes "low objects stay visible" there on purpose; in front, camera,
+        # nvblox and ToF still keep them. No lidar return (inf, antenna mask) does not clear.
+        clear_lidar: True
+        lidar_clear_radius: 0.35   # turning circle 0.17 m + room for inflation
+        lidar_front_exclusion_deg: 30.0
+        lidar_range_margin: 0.05
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         cost_scaling_factor: 3.0

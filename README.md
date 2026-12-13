@@ -126,6 +126,7 @@ The container does not start the lidar and the motor control. These have to run 
 | `/camera0/gyro/sample` | RealSense (started here) | EKF |
 | `/visual_slam/tracking/odometry` | VSLAM (started here) | EKF, if `USE_VSLAM=true` |
 | TF `base_link` → lidar / camera frames | Static transformations | VSLAM, NVBLOX, slam_toolbox |
+| `/pointcloud`, TF `base_link` → `tof_frame` | VL53L5CX ToF imager (`VL53L5X` container), static transformations | `tof_clearing_layer` in the local costmap: clears nvblox/camera ghosts in front of the robot. Optional: without it nothing is cleared |
 
 The EKF publishes `odom` → `base_footprint`, slam_toolbox publishes `map` → `odom`.
 

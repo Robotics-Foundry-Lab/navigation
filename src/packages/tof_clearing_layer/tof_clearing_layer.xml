@@ -1,0 +1,6 @@
+<library path="tof_clearing_layer">
+  <class name="tof_clearing_layer::ToFClearingLayer" type="tof_clearing_layer::ToFClearingLayer"
+         base_class_type="nav2_costmap_2d::Layer">
+    <description>Clears cells that every covering VL53L5CX zone measured as free (ghost removal)</description>
+  </class>
+</library>

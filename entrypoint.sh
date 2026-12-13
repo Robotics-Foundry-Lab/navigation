@@ -68,7 +68,7 @@ LAUNCH_PID=$!
 
 # Light rosbag of the run (run_logs/<run>/bag, mcap) to trace obstacles in the costmaps back to their
 # source (lidar, nvblox slice, camera layer = neither) and to the robot's tilt (VSLAM pitch, accel).
-# No camera images/point clouds and no /map (several MB/s each). ~1 MB/s; bags of the newest
+# No camera images, no camera point clouds and no /map (several MB/s each). ~1 MB/s; bags of the newest
 # RECORD_BAG_KEEP runs are kept. A 2 MB write cache bounds the loss on a power cut.
 RECORD_BAG="${RECORD_BAG:-true}"
 RECORD_BAG_KEEP=30
@@ -80,6 +80,10 @@ BAG_TOPICS=(
     /local_costmap/costmap /local_costmap/costmap_updates
     /global_costmap/costmap /global_costmap/costmap_updates
     /nvblox_node/static_map_slice
+    # VL53L5CX ToF (8x8 points, ~12 kB/s) and the cells tof_clearing_layer freed with ToF / lidar
+    # and marked with ToF
+    /pointcloud /local_costmap/tof_clearing_layer/cleared /local_costmap/tof_clearing_layer/lidar_cleared
+    /local_costmap/tof_clearing_layer/marked
     /cmd_vel /cmd_vel_nav /plan /local_plan /goal_pose
     /behavior_tree_log
 )

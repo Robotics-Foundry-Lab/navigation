@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>dwb_clearance_critic</name>
+  <version>0.1.0</version>
+  <description>DWB critic: keep wall clearance where the passage allows it, none where it does not</description>
+  <maintainer email="labor@todo.todo">labor</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>dwb_core</depend>
+  <depend>dwb_msgs</depend>
+  <depend>nav2_costmap_2d</depend>
+  <depend>nav_2d_msgs</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+    <dwb_core plugin="${prefix}/dwb_clearance_critic.xml" />
+  </export>
+</package>

@@ -1,0 +1,7 @@
+<class_libraries>
+  <library path="dwb_clearance_critic">
+    <class type="dwb_clearance_critic::WallClearanceCritic" base_class_type="dwb_core::TrajectoryCritic">
+      <description>Penalizes coming closer to obstacles than the passage along the global plan requires</description>
+    </class>
+  </library>
+</class_libraries>

@@ -18,6 +18,8 @@
   <exec_depend>realsense_splitter</exec_depend>
   <exec_depend>robot_localization</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
+  <exec_depend>tof_clearing_layer</exec_depend>
+  <exec_depend>dwb_clearance_critic</exec_depend>
   <exec_depend>topic_tools</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
