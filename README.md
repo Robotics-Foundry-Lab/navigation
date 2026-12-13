@@ -150,6 +150,16 @@ python3 tools/summarize_runs.py        # last 5 runs: goals, aborts, stalls, mem
 python3 tools/summarize_runs.py -n 20
 ```
 
+## Wi-Fi access point and ROS (DDS)
+
+When the robot runs its own access point (`wlP1p1s0`), a Wi-Fi client that subscribes to ROS topics over DDS (RViz, `ros2` CLI) can stall every publisher on the robot. `tools/host/90-ros-dds-wifi-firewall` is a NetworkManager dispatcher script that drops DDS packets (UDP 7400-7999) arriving from Wi-Fi clients; traffic between the robot's own processes, the web UI and Foxglove are not affected. Install once on the host:
+
+```bash
+sudo install -m 755 tools/host/90-ros-dds-wifi-firewall /etc/NetworkManager/dispatcher.d/
+sudo /etc/NetworkManager/dispatcher.d/90-ros-dds-wifi-firewall wlP1p1s0 up
+sudo iptables -L INPUT -v -n | grep ros-dds   # counter = blocked packets
+```
+
 ## Run manually in the devcontainer
 
 For development the launch file can also be started in the devcontainer:

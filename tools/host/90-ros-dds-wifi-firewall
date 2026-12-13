@@ -1,0 +1,28 @@
+#!/bin/sh
+# NetworkManager dispatcher script: keep Wi-Fi clients of the robot's access point out of ROS 2 (DDS).
+#
+# A device on the robot's Wi-Fi that subscribes to ROS topics (RViz, ros2 CLI, a ROS app) becomes a
+# reliable DDS reader: every robot publisher it subscribes to then waits for its acknowledgements over
+# the air, and a weak or sleeping client froze camera, lidar, motor and TF together for seconds
+# (run 0005, 2026-12-05). Dropping incoming DDS packets from non-local sources on the Wi-Fi interface
+# means such a device is never discovered. Traffic between the robot's own processes (also the
+# multicast copies looped back on this interface, source = a local address) is untouched, and so are
+# the web UI (TCP 8080) and Foxglove (TCP 8765).
+#
+# DDS ports: 7400 + 250 * domain + offsets; 7400-7999 covers domain 0-1 with many participants.
+#
+# Install (as root):  install -m 755 90-ros-dds-wifi-firewall /etc/NetworkManager/dispatcher.d/
+# Apply now:          /etc/NetworkManager/dispatcher.d/90-ros-dds-wifi-firewall wlP1p1s0 up
+# Check:              iptables -L INPUT -v -n | grep ros-dds   (packet counter = blocked DDS packets)
+# Remove:             delete the file and run:  iptables -D INPUT <rule from iptables -S INPUT>
+
+IFACE="$1"
+ACTION="$2"
+WIFI_IFACE="wlP1p1s0"
+
+[ "$IFACE" = "$WIFI_IFACE" ] || exit 0
+case "$ACTION" in up) ;; *) exit 0 ;; esac
+
+RULE="-i $WIFI_IFACE -p udp --dport 7400:7999 -m addrtype ! --src-type LOCAL -m comment --comment ros-dds-wifi-clients -j DROP"
+# shellcheck disable=SC2086
+iptables -C INPUT $RULE 2>/dev/null || iptables -I INPUT 1 $RULE
