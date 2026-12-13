@@ -253,8 +253,10 @@ local_costmap:
           marking: True
           clearing: True
           # Heights in odom: the floor measures at z = -0.028 +-0.015 (camera ~2.8 cm lower than
-          # the URDF), so 0.01 is ~4 cm above the real floor. 0.2: robot height, like nvblox.
-          min_obstacle_height: 0.01
+          # the URDF). 0.03 is ~6 cm above the real floor (was 0.01 = ~4 cm): outdoors the flat
+          # ground was marked as obstacle, because robot tilt and ground slope are not in TF (EKF
+          # two_d_mode). 0.2: robot height, like nvblox.
+          min_obstacle_height: 0.03
           max_obstacle_height: 0.2
           obstacle_max_range: 1.5
           obstacle_min_range: 0.0
