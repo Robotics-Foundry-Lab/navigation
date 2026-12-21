@@ -137,7 +137,7 @@ controller_server:
       max_vel_y: 0.0
       max_vel_theta: 3.14
       min_speed_xy: 0.0
-      max_speed_xy: 0.7
+      max_speed_xy: 0.82 # = motor_limit 210 RPM (DDSM210 command maximum, needs a 4S battery)
       min_speed_theta: 0.0
       # Add high threshold velocity for turtlebot 3 issue.
       # https://github.com/ROBOTIS-GIT/turtlebot3_simulations/issues/75
@@ -485,3 +485,15 @@ waypoint_follower:
       plugin: "nav2_waypoint_follower::WaitAtWaypoint"
       enabled: True
       waypoint_pause_duration: 200
+
+velocity_smoother:
+  ros__parameters:
+    # Without this section the Humble defaults apply and cap Nav2 at 0.5 m/s and 2.5 rad/s.
+    # Forward/turn limits match DWB (max_speed_xy, max_vel_theta) and motor_limit 210 RPM.
+    # Reverse keeps the default 0.5 m/s (only backup uses it).
+    smoothing_frequency: 20.0
+    feedback: "OPEN_LOOP"
+    max_velocity: [0.82, 0.0, 3.14]
+    min_velocity: [-0.5, 0.0, -3.14]
+    max_accel: [2.5, 0.0, 3.2]
+    max_decel: [-2.5, 0.0, -3.2]
