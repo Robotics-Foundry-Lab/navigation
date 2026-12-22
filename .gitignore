@@ -228,3 +228,6 @@ src/isaac_utils/
 
 # Per-run logs written by entrypoint.sh
 run_logs/
+
+# Maps stored from the feature manager (slam_toolbox pose graphs)
+maps/
