@@ -11,6 +11,7 @@ source /workspace/install/setup.bash
 USE_VSLAM="${USE_VSLAM:-true}"              # true / false: Isaac ROS visual SLAM
 USE_NVBLOX="${USE_NVBLOX:-true}"            # true / false: NVBLOX 3D reconstruction and costmap
 USE_NAVIGATION="${USE_NAVIGATION:-true}"    # true / false: slam_toolbox + EKF + Nav2
+COLOR_PROFILE="${COLOR_PROFILE:-640x480x15}" # RealSense color WxHxFPS; 1280x720x15 for 3D scans
 
 # Per-run logs for later analysis (tools/summarize_runs.py), one numbered directory per container start
 # in navigation/run_logs/. Numbered because the Jetson has no working RTC: offline every boot starts at
@@ -63,7 +64,8 @@ echo "=============================================="
 ros2 launch navigation nvblox_nav.launch.py \
     use_vslam:="${USE_VSLAM}" \
     use_nvblox:="${USE_NVBLOX}" \
-    use_navigation:="${USE_NAVIGATION}" &
+    use_navigation:="${USE_NAVIGATION}" \
+    color_profile:="${COLOR_PROFILE}" &
 LAUNCH_PID=$!
 
 # Light rosbag of the run (run_logs/<run>/bag, mcap) to trace obstacles in the costmaps back to their

@@ -87,6 +87,8 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument('use_nvblox', default_value='true'),
         DeclareLaunchArgument('use_vslam', default_value='true'),
         DeclareLaunchArgument('use_navigation', default_value='true'),
+        # RealSense color stream, e.g. 1280x720x15 for 3D scans; empty = config file (640x480x15)
+        DeclareLaunchArgument('color_profile', default_value=''),
     ]
 
     actions = launch_args + args.get_launch_actions()
@@ -101,6 +103,7 @@ def generate_launch_description() -> LaunchDescription:
             launch_arguments={
                 'camera_serial_numbers': '',
                 'num_cameras': 1,
+                'color_profile': LaunchConfiguration('color_profile'),
             }))
 
     # Optional nodes (nvblox / vslam)

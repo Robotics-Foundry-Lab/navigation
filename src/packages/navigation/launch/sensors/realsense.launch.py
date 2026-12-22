@@ -36,12 +36,16 @@ def get_default_run_splitter_list(num_cameras: int) -> List[bool]:
     return run_splitter_list
 
 
-def get_camera_node(camera_name: str, config_file_path: str, serial_number: Optional[int] = None) -> ComposableNode:
+def get_camera_node(camera_name: str, config_file_path: str, serial_number: Optional[int] = None,
+                    color_profile: str = '') -> ComposableNode:
     parameters = []
     parameters.append(config_file_path)
     parameters.append({'camera_name': camera_name})
     if serial_number:
         parameters.append({'serial_no': str(serial_number)})
+    # e.g. '1280x720x15' for 3D scans (env_reconstruction); empty keeps the config file's profile
+    if color_profile:
+        parameters.append({'rgb_camera.profile': color_profile})
     
     #if camera_name == 'camera0':
     realsense_node = ComposableNode(
@@ -115,6 +119,7 @@ def add_cameras(args: lu.ArgumentContainer) -> List[Action]:
                 camera_name=camera_name,
                 config_file_path=config_file_path,
                 serial_number=camera_serial_number,
+                color_profile=str(args.color_profile) if idx == 0 else '',
         ))
         # Splitter
         if run_splitter:
@@ -153,6 +158,7 @@ def generate_launch_description() -> LaunchDescription:
     args.add_arg('run_standalone', 'False')
     args.add_arg('camera_serial_numbers', '')
     args.add_arg('num_cameras', 1)
+    args.add_arg('color_profile', '')
     # Adding the cameras
     args.add_opaque_function(add_cameras)
     actions = args.get_launch_actions()
