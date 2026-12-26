@@ -22,6 +22,7 @@ services:
       USE_NVBLOX: ${USE_NVBLOX:-true} # true / false: NVBLOX 3D reconstruction and costmap
       USE_NAVIGATION: ${USE_NAVIGATION:-true} # true / false: slam_toolbox + EKF + Nav2
       COLOR_PROFILE: ${COLOR_PROFILE:-640x480x15} # RealSense color WxHxFPS, 1280x720x15 for 3D scans
+      USE_REALSENSE: ${USE_REALSENSE:-true} # false: the camera topics come from the simulator
       RECORD_BAG: ${RECORD_BAG:-true} # true / false: light rosbag per run in run_logs/<run>/bag
       NVIDIA_VISIBLE_DEVICES: all
       NVIDIA_DRIVER_CAPABILITIES: all
@@ -30,6 +31,9 @@ services:
       XDG_RUNTIME_DIR: ${XDG_RUNTIME_DIR}
       PULSE_SERVER: ${PULSE_SERVER}
       LIBGL_ALWAYS_SOFTWARE: "1"
+      # Simulation: domain 42 and simulated time, see the simulation repository
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      USE_SIM_TIME: ${USE_SIM_TIME:-false}
       RMW_IMPLEMENTATION: "rmw_cyclonedds_cpp"
     volumes:
       - /dev/input:/dev/input # This is only required to recognise the joystick if it is turned on after the container started

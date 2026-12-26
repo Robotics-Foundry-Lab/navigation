@@ -1,6 +1,6 @@
 from launch import LaunchDescription
 from launch_ros.actions import Node
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
@@ -8,6 +8,7 @@ from launch_ros.actions import Node
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
 
@@ -25,7 +26,7 @@ def generate_launch_description():
             respawn_delay=1.0,
             parameters=[{
                 # Frames
-                'use_sim_time': False,
+                'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool),
                 'odom_frame': 'odom',
                 'map_frame': 'map',
                 'base_frame': 'base_footprint',
@@ -95,10 +96,12 @@ def generate_launch_description():
     nav2_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(nav2_bringup_dir, 'launch', 'navigation_launch.py')),
-        launch_arguments={'use_sim_time': 'False',
+        launch_arguments={'use_sim_time': LaunchConfiguration('use_sim_time'),
                           'params_file': nav2_param_file,
                           'autostart': 'True'}.items())
 
 
-    return LaunchDescription([nav2_launch, slam_toobox])
+    return LaunchDescription([
+        DeclareLaunchArgument('use_sim_time', default_value='false'),
+        nav2_launch, slam_toobox])
     

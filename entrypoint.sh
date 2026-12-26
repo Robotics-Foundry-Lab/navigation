@@ -11,6 +11,8 @@ source /workspace/install/setup.bash
 USE_VSLAM="${USE_VSLAM:-true}"              # true / false: Isaac ROS visual SLAM
 USE_NVBLOX="${USE_NVBLOX:-true}"            # true / false: NVBLOX 3D reconstruction and costmap
 USE_NAVIGATION="${USE_NAVIGATION:-true}"    # true / false: slam_toolbox + EKF + Nav2
+USE_REALSENSE="${USE_REALSENSE:-true}"      # true / false: camera driver and splitter, false in simulation
+USE_SIM_TIME="${USE_SIM_TIME:-false}"       # true / false: time from /clock (simulation)
 COLOR_PROFILE="${COLOR_PROFILE:-640x480x15}" # RealSense color WxHxFPS; 1280x720x15 for 3D scans
 
 # Per-run logs for later analysis (tools/summarize_runs.py), one numbered directory per container start
@@ -34,6 +36,7 @@ start_run_logging() {
         echo "uptime_start=$(cut -d' ' -f1 /proc/uptime)"
         echo "boot_id=$(cat /proc/sys/kernel/random/boot_id)"
         echo "USE_VSLAM=${USE_VSLAM} USE_NVBLOX=${USE_NVBLOX} USE_NAVIGATION=${USE_NAVIGATION}"
+        echo "USE_REALSENSE=${USE_REALSENSE} USE_SIM_TIME=${USE_SIM_TIME}"
     } > "$RUN_DIR/meta.txt"
     # The parameters this run actually used (installed copy, which may differ from src/)
     cp -r /workspace/install/share/navigation/config "$RUN_DIR/config"
@@ -65,6 +68,8 @@ ros2 launch navigation nvblox_nav.launch.py \
     use_vslam:="${USE_VSLAM}" \
     use_nvblox:="${USE_NVBLOX}" \
     use_navigation:="${USE_NAVIGATION}" \
+    use_realsense:="${USE_REALSENSE}" \
+    use_sim_time:="${USE_SIM_TIME}" \
     color_profile:="${COLOR_PROFILE}" &
 LAUNCH_PID=$!
 

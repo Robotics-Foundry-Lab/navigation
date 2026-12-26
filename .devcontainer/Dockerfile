@@ -1,4 +1,6 @@
-FROM nvcr.io/nvidia/isaac/ros:aarch64-ros2_humble_adc428c7077de4984a00b63c55903b0a
+# The tag contains a hash: the x86_64 image for the simulation has a different one
+ARG BASE_IMAGE=nvcr.io/nvidia/isaac/ros:aarch64-ros2_humble_adc428c7077de4984a00b63c55903b0a
+FROM ${BASE_IMAGE}
 
 # Set non-interactive mode
 ENV DEBIAN_FRONTEND=noninteractive

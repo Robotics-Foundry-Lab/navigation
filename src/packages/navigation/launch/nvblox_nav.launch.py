@@ -6,7 +6,9 @@ from isaac_ros_launch_utils.all_types import *
 import isaac_ros_launch_utils as lu
 
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import SetParameter
 from launch import LaunchDescription
 
 from nvblox_ros_python_utils.nvblox_launch_utils import NvbloxMode, NvbloxCamera
@@ -64,7 +66,8 @@ def add_optional_nodes(context, *args, **kwargs):
                 'navigation',
                 'launch/lidar_nav.launch.py',
                 launch_arguments={
-                    'nvblox_costmap': use_nvblox
+                    'nvblox_costmap': use_nvblox,
+                    'use_sim_time': LaunchConfiguration('use_sim_time'),
                 }))
 
 
@@ -87,6 +90,11 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument('use_nvblox', default_value='true'),
         DeclareLaunchArgument('use_vslam', default_value='true'),
         DeclareLaunchArgument('use_navigation', default_value='true'),
+        # false: camera driver and splitter are replaced by the simulator
+        DeclareLaunchArgument('use_realsense', default_value='true'),
+        DeclareLaunchArgument('use_sim_time', default_value='false'),
+        # For every node below; composable nodes get it through load_composable_nodes
+        SetParameter(name='use_sim_time', value=LaunchConfiguration('use_sim_time')),
         # RealSense color stream, e.g. 1280x720x15 for 3D scans; empty = config file (640x480x15)
         DeclareLaunchArgument('color_profile', default_value=''),
     ]
@@ -104,7 +112,8 @@ def generate_launch_description() -> LaunchDescription:
                 'camera_serial_numbers': '',
                 'num_cameras': 1,
                 'color_profile': LaunchConfiguration('color_profile'),
-            }))
+            },
+            condition=IfCondition(LaunchConfiguration('use_realsense'))))
 
     # Optional nodes (nvblox / vslam)
     actions.append(OpaqueFunction(function=add_optional_nodes))
