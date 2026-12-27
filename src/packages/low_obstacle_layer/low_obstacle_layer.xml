@@ -1,0 +1,6 @@
+<library path="low_obstacle_layer">
+  <class name="low_obstacle_layer::LowObstacleLayer" type="low_obstacle_layer::LowObstacleLayer"
+         base_class_type="nav2_costmap_2d::Layer">
+    <description>Marks and remembers obstacles below the lidar, seen by the depth camera</description>
+  </class>
+</library>

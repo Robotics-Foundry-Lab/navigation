@@ -225,9 +225,10 @@ local_costmap:
       footprint_padding: 0.0
       mark_threshold: 2
       always_send_full_costmap: True
-      # Order matters for tof_clearing_layer only: it clears what nvblox_layer and camera_layer
-      # marked, while the lidar obstacle_layer after it can never be cleared by the ToF.
-      plugins: ['nvblox_layer', 'camera_layer', 'tof_clearing_layer', 'obstacle_layer', 'inflation_layer']
+      # Order matters for the two clearing layers, which clear what the layers before them marked:
+      # lidar_clearing_layer only nvblox (the lidar looks over low obstacles), tof_clearing_layer also
+      # low_obstacle_layer. Nothing clears the lidar's obstacle_layer.
+      plugins: ['nvblox_layer', 'lidar_clearing_layer', 'low_obstacle_layer', 'tof_clearing_layer', 'obstacle_layer', 'inflation_layer']
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         enabled: True
@@ -254,33 +255,55 @@ local_costmap:
           raytrace_min_range: 0.0
           obstacle_max_range: 2.5
           obstacle_min_range: 0.2 # ignore hits on the robot itself (footprint circumradius ~0.19 m)
-      # Depth points below the lidar marked directly. nvblox only marks a voxel whose centre lies
-      # behind a surface, and kept just ~50% of a chair base's 3-7 cm rails seen from 0.3-0.4 m,
-      # so the robot drove into the legs. Separate from obstacle_layer so camera rays passing under
-      # a lidar-only obstacle cannot clear it.
-      camera_layer:
-        plugin: "nav2_costmap_2d::ObstacleLayer"
+      # Obstacles below the lidar (scan plane at 15 cm), marked directly from the depth image. nvblox only
+      # marks a voxel whose centre lies behind a surface and starts at ~8 cm: it misses most of a chair
+      # base. Remembers what it saw, because the camera sees the floor only from ~0.58 m: a mark goes when
+      # the camera sees through its whole cell, after max_travel, or under the robot. The camera_layer
+      # that was here (ObstacleLayer) got only few of nvblox's 3 MB clouds and forgot low things as soon
+      # as a ray passed above them. Debug: /local_costmap/low_obstacle_layer/marked
+      low_obstacle_layer:
+        plugin: "low_obstacle_layer::LowObstacleLayer"
         enabled: True
-        observation_sources: depth
-        depth:
-          # nvblox's back-projected depth image (camera frame, every 2nd frame, ~7.6 Hz, published
-          # only while subscribed)
-          topic: /nvblox_node/back_projected_depth/camera0_depth_optical_frame
-          data_type: "PointCloud2"
-          marking: True
-          clearing: True
-          # Heights in odom: the floor measures at z = -0.028 +-0.015 (camera ~2.8 cm lower than
-          # the URDF). 0.03 is ~6 cm above the real floor (was 0.01 = ~4 cm): outdoors the flat
-          # ground was marked as obstacle, because robot tilt and ground slope are not in TF (EKF
-          # two_d_mode). 0.2: robot height, like nvblox.
-          min_obstacle_height: 0.03
-          max_obstacle_height: 0.2
-          obstacle_max_range: 1.5
-          obstacle_min_range: 0.0
-          raytrace_max_range: 2.0
-          raytrace_min_range: 0.0
+        topic: /depth_reducer/depth
+        camera_info_topic: /camera0/depth/camera_info
+        # Heights in odom: the floor measures at z = -0.028 +-0.015 (camera ~2.8 cm lower than
+        # the URDF). 0.03 is ~6 cm above the real floor (was 0.01 = ~4 cm): outdoors the flat
+        # ground was marked as obstacle, because robot tilt and ground slope are not in TF (EKF
+        # two_d_mode). 0.2: robot height, like nvblox.
+        min_height: 0.03
+        max_height: 0.2
+        lidar_height: 0.16      # what reaches up to here is tall
+        max_range: 1.5
+        min_points: 2           # pixels of the 160 x 120 depth image in a cell
+        min_hits: 3             # images until a mark counts
+        min_free: 3             # images in a row that see through the cell until it goes
+        free_margin: 0.05
+        # Not seen again, a mark goes after this distance (1 rad of turning = 0.2 m): the odometry drifts,
+        # and old marks were off by 10-30 cm. Not after a time, because beside a waiting robot it has to stay
+        max_travel: 4.0
+        # Tall things: mostly the lidar sees them, also when they go away. But it looks through the
+        # openings of a pallet
+        max_travel_tall: 1.5
+        max_age: 300.0          # s
+        keep_radius: 1.5
+        # Nav2 clears the costmap when it finds no way. The marks stay, until that has gone on for so long
+        stuck_time: 20.0        # s
+      lidar_clearing_layer:
+        plugin: "tof_clearing_layer::ToFClearingLayer"
+        enabled: True
+        clear_tof: False
+        # Lidar clearing near the robot: frees cells within lidar_clear_radius that the lidar beams
+        # passed beyond (+ lidar_range_margin), outside the front sector +-lidar_front_exclusion_deg.
+        # Removes low camera/nvblox marks beside and behind the robot that no camera re-observes
+        # (run 0009: nvblox cells 0.13-0.19 m beside the robot, lidar free to 0.45 m, every turn in
+        # place rejected). Low objects there are kept by low_obstacle_layer, which comes after this.
+        # No lidar return (inf, antenna mask) does not clear.
+        clear_lidar: True
+        lidar_clear_radius: 0.35   # turning circle 0.17 m + room for inflation
+        lidar_front_exclusion_deg: 30.0
+        lidar_range_margin: 0.05
       # Removes ghosts in front of the robot, where the camera cannot look again (it sees the floor
-      # only from ~0.58 m) so nvblox voxels and camera_layer marks there are never cleared.
+      # only from ~0.58 m) so nvblox voxels and low_obstacle_layer marks there stay too long.
       # Each cycle it writes FREE_SPACE into the cells the latest VL53L5CX frame verifies: every
       # point of the cell between min_height and max_height (base_link) must lie in a zone that
       # measured beyond it + range_margin. NaN zones, junk readings below min_valid_range and space
@@ -292,18 +315,9 @@ local_costmap:
         # Also free the robot's footprint: ghosts under the robot (nvblox, camera can't see
         # there) made every DWB trajectory invalid in run 0008 (see footprint_clearing_layer)
         clear_footprint: True
-        # Lidar clearing near the robot: frees cells within lidar_clear_radius that the lidar beams
-        # passed beyond (+ lidar_range_margin), outside the front sector +-lidar_front_exclusion_deg.
-        # Removes low camera/nvblox marks beside and behind the robot that no camera re-observes
-        # (run 0009: nvblox cells 0.13-0.19 m beside the robot, lidar free to 0.45 m, every turn in
-        # place rejected). Relaxes "low objects stay visible" there on purpose; in front, camera,
-        # nvblox and ToF still keep them. No lidar return (inf, antenna mask) does not clear.
-        clear_lidar: True
-        lidar_clear_radius: 0.35   # turning circle 0.17 m + room for inflation
-        lidar_front_exclusion_deg: 30.0
-        lidar_range_margin: 0.05
+        clear_lidar: False      # see lidar_clearing_layer
         topic: /pointcloud
-        min_height: 0.03        # like camera_layer
+        min_height: 0.03        # like low_obstacle_layer
         # The ToF sees only 12.5 deg above horizontal: 0.12 clears from ~0.40 m ahead of
         # base_link, 0.08 would clear from ~0.20 m but could clear real objects 8-15 cm high
         # (the lidar at 0.153 m still sees those, and lidar marks are never cleared).
@@ -317,8 +331,8 @@ local_costmap:
         max_frame_age: 0.3      # s; older frames clear nothing
         # ToF marking: returns 3.5-25 cm high within 0.40 m of base_link become LETHAL once the cell
         # was hit in 2 frames, kept 2 s after the last hit (or until the ToF sees through the cell).
-        # Run 0012: the camera stops seeing a shoe ~0.25 m ahead and camera_layer's 2D raytracing
-        # then cleared it; the ToF saw it until the robot drove onto it. Floor within 0.40 m reads
+        # Run 0012: the camera stops seeing a shoe ~0.25 m ahead, the ToF saw it until the robot
+        # drove onto it. Floor within 0.40 m reads
         # < 2.5 cm (99.9 %); farther out the floor reaches 5 cm, so the distance stays short.
         # Debug: /local_costmap/tof_clearing_layer/marked
         mark_tof: True
@@ -351,8 +365,9 @@ global_costmap:
       footprint_padding: 0.0
       resolution: 0.05
       track_unknown_space: true
-      # nvblox_layer after denoise_layer so small low objects are not removed as speckles
-      plugins: ["static_layer", "obstacle_layer", "denoise_layer", "nvblox_layer", "footprint_clearing_layer", "inflation_layer"]
+      # nvblox_layer after denoise_layer so small low objects are not removed as speckles, and
+      # low_obstacle_layer after footprint_clearing_layer, whose lidar clearing looks over them
+      plugins: ["static_layer", "obstacle_layer", "denoise_layer", "nvblox_layer", "footprint_clearing_layer", "low_obstacle_layer", "inflation_layer"]
       obstacle_layer:
         plugin: "nav2_costmap_2d::ObstacleLayer"
         enabled: True
@@ -384,6 +399,32 @@ global_costmap:
         nav2_costmap_global_frame: map # must match with global_frame of global_costmap
         nvblox_map_slice_topic: "/nvblox_node/static_map_slice"
         convert_to_binary_costmap: True
+      # Below the lidar and nvblox, e.g. the base of an office chair (see the local costmap), so that the
+      # path does not lead through it
+      low_obstacle_layer:
+        plugin: "low_obstacle_layer::LowObstacleLayer"
+        enabled: True
+        topic: /depth_reducer/depth
+        camera_info_topic: /camera0/depth/camera_info
+        min_height: 0.03
+        max_height: 0.2
+        lidar_height: 0.16
+        max_range: 1.5
+        min_points: 2
+        min_hits: 3
+        min_free: 3
+        free_margin: 0.05
+        # Longer than in the local costmap, because SLAM corrects the drift of the map frame. The lidar looks
+        # through pallets, so without the marks the path leads through them again and again
+        max_travel: 10.0
+        max_travel_tall: 10.0
+        max_age: 300.0
+        keep_radius: 4.0
+        # Backing up and turning on the spot are checked against this costmap. A mark that reaches a few cm into the
+        # robot (position error, bigger cells) refused both, and it stood beside a pallet for 25 s. The local costmap
+        # stays strict, so that the controller does not drive into the obstacle cell by cell
+        free_footprint: True
+        stuck_time: 20.0
       # Frees the robot's own footprint (it is there, so nothing else can be): run 0008 on
       # 2026-12-12 ended with nvblox obstacle cells under the robot, where no sensor looks, and
       # spin/backup (they check this costmap) aborted with "Collision Ahead" at the start pose.
@@ -398,8 +439,8 @@ global_costmap:
         # passed beyond (+ lidar_range_margin), outside the front sector +-lidar_front_exclusion_deg.
         # Removes low camera/nvblox marks beside and behind the robot that no camera re-observes
         # (run 0009: nvblox cells 0.13-0.19 m beside the robot, lidar free to 0.45 m, every turn in
-        # place rejected). Relaxes "low objects stay visible" there on purpose; in front, camera,
-        # nvblox and ToF still keep them. No lidar return (inf, antenna mask) does not clear.
+        # place rejected). Low objects there are kept by low_obstacle_layer, which comes after this.
+        # No lidar return (inf, antenna mask) does not clear.
         clear_lidar: True
         lidar_clear_radius: 0.35   # turning circle 0.17 m + room for inflation
         lidar_front_exclusion_deg: 30.0

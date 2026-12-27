@@ -93,8 +93,8 @@ BAG_TOPICS=(
     /nvblox_node/static_map_slice
     # VL53L5CX ToF (8x8 points, ~12 kB/s) and the cells tof_clearing_layer freed with ToF / lidar
     # and marked with ToF
-    /pointcloud /local_costmap/tof_clearing_layer/cleared /local_costmap/tof_clearing_layer/lidar_cleared
-    /local_costmap/tof_clearing_layer/marked
+    /pointcloud /local_costmap/tof_clearing_layer/cleared /local_costmap/lidar_clearing_layer/lidar_cleared
+    /local_costmap/tof_clearing_layer/marked /local_costmap/low_obstacle_layer/marked
     /cmd_vel /cmd_vel_nav /plan /local_plan /goal_pose
     /behavior_tree_log
 )

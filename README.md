@@ -18,6 +18,8 @@ The setup targets a NVIDIA Jetson (aarch64, base image `nvcr.io/nvidia/isaac/ros
 | Path | Content |
 | --- | --- |
 | `src/packages/navigation` | Own package: launch files and configs, see [its README](src/packages/navigation/README.md). |
+| `src/packages/low_obstacle_layer` | Costmap layer for obstacles below the lidar (pallets, chair bases): marks them from the depth image and remembers them beside the robot, where the camera cannot see them. Its rules are explained in [low_obstacles.hpp](src/packages/low_obstacle_layer/include/low_obstacle_layer/low_obstacles.hpp). |
+| `src/packages/tof_clearing_layer` | Costmap layer for the ToF imager: clears ghosts in front of the robot, marks low obstacles up to 0.40 m away. |
 | `src/isaac_utils` | Isaac ROS sources (`isaac_ros_common`, `isaac_ros_nvblox`), cloned by `setup_isaac.sh`. Not part of this repository. |
 | `.devcontainer` | Dockerfile, VS Code devcontainer and docker compose file. |
 
@@ -127,7 +129,8 @@ The container does not start the lidar and the motor control. These have to run 
 | `/camera0/gyro/sample` | RealSense (started here) | EKF |
 | `/visual_slam/tracking/odometry` | VSLAM (started here) | EKF, if `USE_VSLAM=true` |
 | TF `base_link` → lidar / camera frames | Static transformations | VSLAM, NVBLOX, slam_toolbox |
-| `/pointcloud`, TF `base_link` → `tof_frame` | VL53L5CX ToF imager (`VL53L5X` container), static transformations | `tof_clearing_layer` in the local costmap: clears nvblox/camera ghosts in front of the robot. Optional: without it nothing is cleared |
+| `/pointcloud`, TF `base_link` → `tof_frame` | VL53L5CX ToF imager (`VL53L5X` container), static transformations | `tof_clearing_layer` in the local costmap: clears nvblox/camera ghosts in front of the robot and marks low obstacles there. Optional |
+| `/camera0/realsense_splitter_node/output/depth` | RealSense and its splitter (started here) | NVBLOX, and `low_obstacle_layer` through `depth_reducer` (160x120, 10 Hz), only with NVBLOX |
 
 The EKF publishes `odom` → `base_footprint`, slam_toolbox publishes `map` → `odom`.
 

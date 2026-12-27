@@ -130,10 +130,19 @@ def add_nvblox(args: lu.ArgumentContainer) -> List[Action]:
         parameters=parameters,
     )
 
+    # Small depth images for low_obstacle_layer in the costmaps
+    depth_reducer = ComposableNode(
+        name='depth_reducer',
+        package='low_obstacle_layer',
+        plugin='low_obstacle_layer::DepthReducer',
+        remappings=[('depth', '/camera0/realsense_splitter_node/output/depth')],
+        parameters=[{'factor': 4, 'rate': 10.0}],
+    )
+
     actions = []
     if args.run_standalone:
         actions.append(lu.component_container(args.container_name))
-    actions.append(lu.load_composable_nodes(args.container_name, [nvblox_node]))
+    actions.append(lu.load_composable_nodes(args.container_name, [nvblox_node, depth_reducer]))
     actions.append(
         lu.log_info(
             ["Starting nvblox with the '",
