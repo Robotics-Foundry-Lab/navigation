@@ -120,7 +120,7 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         # s between two redrawings of the whole map. In big rooms (400 scans, 40 x 20 m) 0.1 takes a whole
         # CPU core, and the position of SLAM comes seconds too late
-        DeclareLaunchArgument('map_update_interval', default_value='0.1'),
+        DeclareLaunchArgument('map_update_interval', default_value='1.0'),
         DeclareLaunchArgument('planner', default_value='smac2d', choices=list(PLANNERS)),
         nav2_launch, slam_toobox])
     

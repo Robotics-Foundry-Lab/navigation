@@ -94,7 +94,7 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument('use_navigation', default_value='true'),
         # Path planner of Nav2: smac2d or navfn, see lidar_nav.launch.py
         DeclareLaunchArgument('planner', default_value='smac2d'),
-        DeclareLaunchArgument('map_update_interval', default_value='0.1'),
+        DeclareLaunchArgument('map_update_interval', default_value='1.0'),
         # false: camera driver and splitter are replaced by the simulator
         DeclareLaunchArgument('use_realsense', default_value='true'),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
