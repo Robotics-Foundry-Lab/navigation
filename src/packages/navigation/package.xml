@@ -12,6 +12,9 @@
   <exec_depend>isaac_ros_launch_utils</exec_depend>
   <exec_depend>isaac_ros_visual_slam</exec_depend>
   <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_common</exec_depend>
+  <exec_depend>nav2_navfn_planner</exec_depend>
+  <exec_depend>nav2_smac_planner</exec_depend>
   <exec_depend>nvblox_ros</exec_depend>
   <exec_depend>nvblox_ros_python_utils</exec_depend>
   <exec_depend>realsense2_camera</exec_depend>

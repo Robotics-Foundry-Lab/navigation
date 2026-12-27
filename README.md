@@ -95,13 +95,14 @@ cd .devcontainer
 docker compose up --build      # add -d to run it in the background
 ```
 
-The container runs `entrypoint.sh`, which sources `/opt/ros/humble`, `/opt/ros_ws/install` and `/workspace/install` and calls the launch file `navigation nvblox_nav.launch.py`. The features are selected via environment variables (default: all `true`):
+The container runs `entrypoint.sh`, which sources `/opt/ros/humble`, `/opt/ros_ws/install` and `/workspace/install` and calls the launch file `navigation nvblox_nav.launch.py`. The features are selected via environment variables (default: `true`, planner `smac2d`):
 
 | Variable | Feature |
 | --- | --- |
 | `USE_VSLAM` | Isaac ROS visual SLAM |
 | `USE_NVBLOX` | NVBLOX 3D reconstruction and costmap |
 | `USE_NAVIGATION` | slam_toolbox + EKF + Nav2 |
+| `NAV_PLANNER` | Path planner of Nav2: `smac2d` (Smac 2D) or `navfn` (NavFn) |
 
 Examples:
 

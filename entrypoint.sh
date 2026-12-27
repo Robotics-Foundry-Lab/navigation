@@ -11,6 +11,7 @@ source /workspace/install/setup.bash
 USE_VSLAM="${USE_VSLAM:-true}"              # true / false: Isaac ROS visual SLAM
 USE_NVBLOX="${USE_NVBLOX:-true}"            # true / false: NVBLOX 3D reconstruction and costmap
 USE_NAVIGATION="${USE_NAVIGATION:-true}"    # true / false: slam_toolbox + EKF + Nav2
+NAV_PLANNER="${NAV_PLANNER:-smac2d}"        # smac2d / navfn: path planner of Nav2
 USE_REALSENSE="${USE_REALSENSE:-true}"      # true / false: camera driver and splitter, false in simulation
 USE_SIM_TIME="${USE_SIM_TIME:-false}"       # true / false: time from /clock (simulation)
 COLOR_PROFILE="${COLOR_PROFILE:-640x480x15}" # RealSense color WxHxFPS; 1280x720x15 for 3D scans
@@ -36,6 +37,7 @@ start_run_logging() {
         echo "uptime_start=$(cut -d' ' -f1 /proc/uptime)"
         echo "boot_id=$(cat /proc/sys/kernel/random/boot_id)"
         echo "USE_VSLAM=${USE_VSLAM} USE_NVBLOX=${USE_NVBLOX} USE_NAVIGATION=${USE_NAVIGATION}"
+        echo "NAV_PLANNER=${NAV_PLANNER}"
         echo "USE_REALSENSE=${USE_REALSENSE} USE_SIM_TIME=${USE_SIM_TIME}"
     } > "$RUN_DIR/meta.txt"
     # The parameters this run actually used (installed copy, which may differ from src/)
@@ -59,6 +61,7 @@ echo "  Navigation Container Startup"
 echo "  VSLAM:      ${USE_VSLAM}"
 echo "  NVBLOX:     ${USE_NVBLOX}"
 echo "  Navigation: ${USE_NAVIGATION}"
+echo "  Planner:    ${NAV_PLANNER}"
 echo "=============================================="
 
 # ros2 launch runs as a child (not exec) so this script can write an end marker into launch.log:
@@ -68,6 +71,7 @@ ros2 launch navigation nvblox_nav.launch.py \
     use_vslam:="${USE_VSLAM}" \
     use_nvblox:="${USE_NVBLOX}" \
     use_navigation:="${USE_NAVIGATION}" \
+    planner:="${NAV_PLANNER}" \
     use_realsense:="${USE_REALSENSE}" \
     use_sim_time:="${USE_SIM_TIME}" \
     color_profile:="${COLOR_PROFILE}" &

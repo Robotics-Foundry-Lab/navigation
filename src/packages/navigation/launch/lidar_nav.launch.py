@@ -9,6 +9,14 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.parameter_descriptions import ParameterValue
+from nav2_common.launch import RewrittenYaml
+
+# Path planners of Nav2 to choose from. Beside unexplored places and small gaps in the map, NavFn often finds no
+# path although the goal can be reached, and Nav2 then backs up and spins in the open
+PLANNERS = {
+    'smac2d': 'nav2_smac_planner/SmacPlanner2D',
+    'navfn': 'nav2_navfn_planner/NavfnPlanner',
+}
 
 def generate_launch_description():
 
@@ -38,7 +46,8 @@ def generate_launch_description():
 
                 # Map
                 'resolution': 0.03,
-                'map_update_interval': 0.1,
+                'map_update_interval': ParameterValue(
+                    LaunchConfiguration('map_update_interval'), value_type=float),
                 'mode': 'mapping',
 
                 # Laser limits
@@ -92,16 +101,26 @@ def generate_launch_description():
         f"' == 'true' else '{lidar_nav2_param_file}'"
     ])
 
+    nav2_params = RewrittenYaml(
+        source_file=nav2_param_file,
+        param_rewrites={'planner_server.ros__parameters.GridBased.plugin': PythonExpression(
+            [f"{PLANNERS}['", LaunchConfiguration('planner'), "']"])},
+        convert_types=True)
+
     # Nav2 launch
     nav2_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(nav2_bringup_dir, 'launch', 'navigation_launch.py')),
         launch_arguments={'use_sim_time': LaunchConfiguration('use_sim_time'),
-                          'params_file': nav2_param_file,
+                          'params_file': nav2_params,
                           'autostart': 'True'}.items())
 
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        # s between two redrawings of the whole map. In big rooms (400 scans, 40 x 20 m) 0.1 takes a whole
+        # CPU core, and the position of SLAM comes seconds too late
+        DeclareLaunchArgument('map_update_interval', default_value='0.1'),
+        DeclareLaunchArgument('planner', default_value='smac2d', choices=list(PLANNERS)),
         nav2_launch, slam_toobox])
     

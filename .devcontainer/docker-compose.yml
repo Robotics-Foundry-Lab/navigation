@@ -21,6 +21,7 @@ services:
       USE_VSLAM: ${USE_VSLAM:-true} # true / false: Isaac ROS visual SLAM
       USE_NVBLOX: ${USE_NVBLOX:-true} # true / false: NVBLOX 3D reconstruction and costmap
       USE_NAVIGATION: ${USE_NAVIGATION:-true} # true / false: slam_toolbox + EKF + Nav2
+      NAV_PLANNER: ${NAV_PLANNER:-smac2d} # smac2d / navfn: path planner of Nav2
       COLOR_PROFILE: ${COLOR_PROFILE:-640x480x15} # RealSense color WxHxFPS, 1280x720x15 for 3D scans
       USE_REALSENSE: ${USE_REALSENSE:-true} # false: the camera topics come from the simulator
       RECORD_BAG: ${RECORD_BAG:-true} # true / false: light rosbag per run in run_logs/<run>/bag

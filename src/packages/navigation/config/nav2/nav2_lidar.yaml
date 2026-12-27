@@ -306,11 +306,18 @@ planner_server:
     expected_planner_frequency: 20.0
     use_sim_time: False
     planner_plugins: ["GridBased"]
+    # Path planner. The plugin is set by the launch argument "planner" (NAV_PLANNER); both read their
+    # parameters from here and ignore those of the other
     GridBased:
-      plugin: "nav2_navfn_planner/NavfnPlanner"
+      plugin: "nav2_smac_planner/SmacPlanner2D"
       tolerance: 0.5
-      use_astar: false
       allow_unknown: true
+      # NavfnPlanner
+      use_astar: false
+      # SmacPlanner2D. A low multiplier cuts corners: on routes between desks, the robot's center came
+      # as close as 0.16 m to an obstacle with 2, but only 0.36 m with 8 (NavFn: 0.30 m)
+      cost_travel_multiplier: 8.0
+      max_planning_time: 2.0
 
 planner_server_rclcpp_node:
   ros__parameters:
