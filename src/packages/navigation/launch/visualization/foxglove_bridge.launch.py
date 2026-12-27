@@ -72,6 +72,8 @@ def add_foxglove(args: lu.ArgumentContainer) -> List[Action]:
             package='foxglove_bridge',
             executable='foxglove_bridge',
             parameters=params,
+            respawn=True,  # the web UI reconnects by itself once the bridge is back
+            respawn_delay=2.0,
             # Use error log level to reduce terminal cluttering from "send_buffer_limit reached" warnings.
             arguments=['--ros-args', '--log-level', 'ERROR'],
         ))
