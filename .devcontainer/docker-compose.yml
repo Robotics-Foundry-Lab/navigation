@@ -36,6 +36,14 @@ services:
       ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
       USE_SIM_TIME: ${USE_SIM_TIME:-false}
       RMW_IMPLEMENTATION: "rmw_cyclonedds_cpp"
+      # ROS on both networks of the robot: RoboNet (Wi-Fi) and robomobile-5G (cable). CycloneDDS takes
+      # only one by itself. docker0 is there without any network, so that the nodes still start
+      CYCLONEDDS_URI: >-
+        <CycloneDDS><Domain><General><Interfaces>
+        <NetworkInterface name="wlP1p1s0" priority="10" presence_required="false"/>
+        <NetworkInterface name="enP8p1s0" priority="0" presence_required="false"/>
+        <NetworkInterface name="docker0" priority="-10" presence_required="false"/>
+        </Interfaces></General></Domain></CycloneDDS>
     volumes:
       - /dev/input:/dev/input # This is only required to recognise the joystick if it is turned on after the container started
       - /tmp/.X11-unix:/tmp/.X11-unix
