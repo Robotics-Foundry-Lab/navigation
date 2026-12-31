@@ -69,6 +69,39 @@ bool marked(const LowObstacles & o, double x, double y)
 
 const Box kRail{1.0, 1.04, -0.15, 0.15, 0.06};     // like an arm of a chair base
 
+TEST(LowObstacles, NewCameraTiltDropsTheMarks)
+{
+  LowObstacles o;
+  const DepthView right = look(0.0, 0.0, {});
+  DepthView wrong = right;                          // 4 deg too far up: the floor seems to rise
+  tf2::Matrix3x3 up;
+  up.setRPY(0.0, -4.0 * M_PI / 180.0, 0.0);
+  wrong.global_from_camera.setBasis(up * right.global_from_camera.getBasis());
+  for (int i = 0; i < 3; ++i) {
+    o.add(wrong);
+  }
+  EXPECT_FALSE(o.cells().empty());
+  o.add(right);
+  EXPECT_TRUE(o.marks().empty());
+}
+
+TEST(LowObstacles, TurningKeepsTheMarks)
+{
+  LowObstacles o;
+  DepthView v = look(0.0, 0.0, {kRail});
+  for (int i = 0; i < 3; ++i) {
+    o.add(v);
+  }
+  const size_t before = o.marks().size();
+  EXPECT_GT(before, 0u);
+  tf2::Matrix3x3 turn;
+  turn.setRPY(0.0, 0.0, M_PI);
+  v.global_from_camera.setBasis(turn * v.global_from_camera.getBasis());
+  v.mm.assign(v.mm.size(), 0);                      // sees nothing there
+  o.add(v);
+  EXPECT_EQ(o.marks().size(), before);
+}
+
 TEST(LowObstacles, EmptyFloorHasNoMarks)
 {
   LowObstacles o;

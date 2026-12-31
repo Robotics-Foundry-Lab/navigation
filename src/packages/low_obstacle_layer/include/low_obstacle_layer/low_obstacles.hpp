@@ -47,6 +47,7 @@ struct Settings
   double max_age{300.0};          // s
   double keep_radius{3.0};        // m around the robot
   double stuck_time{20.0};        // s, see costmapCleared()
+  double max_tilt_change{0.005};  // rad (0.3 deg), see add()
 };
 
 class LowObstacles
@@ -66,6 +67,8 @@ public:
   explicit LowObstacles(const Settings & settings = Settings())
   : settings_(settings) {}
 
+  // Drops all marks when the camera tilt has changed: the transformations feature measures it anew a moment
+  // after the camera starts, and what was marked with the wrong angle can be floor (run 0044)
   void add(const DepthView & view);
   // Forgets old marks, those far away and those inside of the footprint (convex, global frame)
   void forget(
@@ -88,6 +91,8 @@ private:
   bool has_pose_{false};
   double x_{0.0}, y_{0.0}, yaw_{0.0};   // of the robot, at the last forget()
   double travel_{0.0};
+  bool has_tilt_{false};
+  double tilt_{0.0};              // rad, of the camera in the latest image, up is positive
   double clears_begin_{0.0}, clears_last_{-1e9};
 };
 

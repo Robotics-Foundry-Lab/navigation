@@ -43,6 +43,15 @@ std::vector<uint16_t> reduceDepth(
 
 void LowObstacles::add(const DepthView & view)
 {
+  // The optical axis is z. The pose of the robot is flat, so only the camera mount changes this angle
+  const double tilt = std::asin(
+    std::max(-1.0, std::min(1.0, view.global_from_camera.getBasis()[2][2])));
+  if (has_tilt_ && std::fabs(tilt - tilt_) > settings_.max_tilt_change) {
+    marks_.clear();
+  }
+  has_tilt_ = true;
+  tilt_ = tilt;
+
   struct Seen
   {
     int points{0};
