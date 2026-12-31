@@ -15,9 +15,12 @@ ekf_filter_node:
     odom0_config: [false, false, false,
                    false, false, false,
                    true, true, false,
-                   false, false, false,
+                   false, false, true,
                    false, false, false]
-                   
+    # The turn rate of the wheels counts little (variance 10 in motor_control) and is the safety net for a
+    # missing gyro: the EKF drops the gyro without a message while it has no TF to the camera. In run 0042
+    # it then rejected VSLAM as an outlier and kept turning on the spot although the robot stood still
+
     odom0_queue_size: 10
     
     imu0: /camera0/gyro/sample
@@ -36,5 +39,7 @@ ekf_filter_node:
                    false, false, true,
                    false, false, false]
                    
-    odom1_twist_rejection_threshold: 2.0 # This can be used to reject outliers. If you see jumps in the pose of the robot you may reduce this threshold that it will filter them more aggressively. 
+    # Rejects outliers, in standard deviations. With 2.0 and no gyro, the EKF rejected every correct value
+    # after a quick start or stop of a turn, and did not get back to the real turn rate
+    odom1_twist_rejection_threshold: 5.0
     odom1_queue_size: 10
