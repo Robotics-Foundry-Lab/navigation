@@ -164,6 +164,20 @@ sudo /etc/NetworkManager/dispatcher.d/90-ros-dds-wifi-firewall wlP1p1s0 up
 sudo iptables -L INPUT -v -n | grep ros-dds   # counter = blocked packets
 ```
 
+## Two networks: RoboNet and robomobile-5G
+
+The robot has to work with the cable to robomobile-5G alone; RoboNet is for internet when it is there. ROS nodes need two things for that, both installed once on the host:
+
+* `tools/host/wait-for-cable`: at power-on, Docker waits for the address of the cable (at most 75 s, without a cable 50 s), because nodes use only the networks that are up when they start.
+* `tools/host/80-keep-addresses`: while a network is away, the robot keeps its address, because otherwise the nodes do not even reach each other on the robot.
+
+```bash
+sudo install -m 755 tools/host/wait-for-cable /usr/local/sbin/
+sudo install -D -m 644 tools/host/wait-for-cable.conf /etc/systemd/system/docker.service.d/wait-for-cable.conf
+sudo systemctl daemon-reload
+sudo install -m 755 tools/host/80-keep-addresses /etc/NetworkManager/dispatcher.d/
+```
+
 ## Run manually in the devcontainer
 
 For development the launch file can also be started in the devcontainer:

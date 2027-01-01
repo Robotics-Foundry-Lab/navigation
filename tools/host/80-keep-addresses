@@ -1,0 +1,36 @@
+#!/bin/sh
+# NetworkManager dispatcher script: the robot keeps its addresses while a network is away.
+#
+# The ROS nodes know each other by the addresses the robot had when they started. Some seconds after the
+# Wi-Fi (RoboNet) or the cable (robomobile-5G) was lost, NetworkManager removes its address, and then the
+# nodes do not even reach each other on the robot: camera, VSLAM, nvblox and the motor commands stopped until
+# they were restarted (runs 0047 and 0048, 2027-01-01). The same goes for a gamepad that reaches the Wi-Fi
+# address through the router on the cable.
+#
+# So while a network is down, the loopback interface holds its address. It goes away when the network is back.
+#
+# Install (as root):  install -m 755 80-keep-addresses /etc/NetworkManager/dispatcher.d/
+# Apply now:          for i in wlP1p1s0 enP8p1s0; do /etc/NetworkManager/dispatcher.d/80-keep-addresses $i up; done
+# Check:              ip addr show lo      (with the Wi-Fi switched off)
+# Remove:             delete the file, reboot
+
+case "$1" in
+    wlP1p1s0 | enP8p1s0) ;;
+    *) exit 0 ;;
+esac
+SAVED="/run/keep-address-$1"
+old=$(cat "$SAVED" 2>/dev/null)
+
+case "$2" in
+    up | dhcp4-change)
+        new=$(ip -4 -o addr show dev "$1" scope global | awk '{split($4, a, "/"); print a[1]; exit}')
+        [ -n "$new" ] || exit 0
+        [ -n "$old" ] && ip addr del "$old/32" dev lo 2>/dev/null
+        echo "$new" > "$SAVED"
+        ;;
+    down)
+        # scope host: never chosen as the sender address for other devices
+        [ -n "$old" ] && ip addr replace "$old/32" dev lo scope host
+        ;;
+esac
+exit 0

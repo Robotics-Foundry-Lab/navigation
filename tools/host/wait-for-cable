@@ -1,0 +1,34 @@
+#!/bin/sh
+# Lets Docker start only when the cable to robomobile-5G has its address.
+#
+# ROS nodes use only the networks that are up when they start. At power-on, Docker started the containers after
+# 24 s, but the cable had its address after 48 s: joy_to_twist and the others then knew only RoboNet, and a
+# gamepad on robomobile-5G did not reach them (2027-01-01).
+#
+# Waits until 50 s after power-on for the link (no cable plugged in) and until 75 s for the address. Later
+# than that, for example when Docker is restarted by hand, it does not wait at all.
+#
+# Install (from navigation/, takes effect at the next boot):
+#   sudo install -m 755 tools/host/wait-for-cable /usr/local/sbin/
+#   sudo install -D -m 644 tools/host/wait-for-cable.conf /etc/systemd/system/docker.service.d/wait-for-cable.conf
+#   sudo systemctl daemon-reload
+# Check:   journalctl -b -u docker | grep wait-for-cable
+# Remove:  delete both installed files, sudo systemctl daemon-reload
+
+IFACE=enP8p1s0
+
+[ -e "/sys/class/net/$IFACE" ] || { echo "no interface $IFACE, not waiting"; exit 0; }
+while :; do
+    uptime=$(cut -d. -f1 /proc/uptime)
+    if grep -q "^$IFACE" /proc/net/route; then      # a route = it has an address
+        echo "$IFACE is ready, ${uptime} s after power-on"
+        exit 0
+    fi
+    limit=50
+    [ "$(cat "/sys/class/net/$IFACE/carrier" 2>/dev/null)" = 1 ] && limit=75
+    if [ "$uptime" -ge "$limit" ]; then
+        echo "$IFACE has no address ${uptime} s after power-on, starting Docker without it"
+        exit 0
+    fi
+    sleep 1
+done
